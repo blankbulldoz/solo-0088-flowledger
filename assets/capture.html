@@ -1,0 +1,16 @@
+<div class="page-title"><div><p class="digest">摘要 $prefix</p><h1>$name</h1></div>
+<nav aria-label="复核入口"><a href="/api/captures/$key/raw">查看原录制</a><a class="button" href="/captures/$key/worksheet">打开计量工作纸</a></nav></div>
+<div class="strip" aria-label="消息摘要">$summary</div>
+<div class="inspection">
+  <aside class="rail" aria-label="录制消息"><h2>消息次序</h2><ol>$rail</ol></aside>
+  <section class="panel evidence" aria-labelledby="detail">
+    <div class="line-title"><h2 id="detail">消息 $number</h2><span>$status</span></div>
+    <dl class="facts"><div><dt>序号判断</dt><dd>$continuity</dd></div><div><dt>导出序号</dt><dd>$sequence</dd></div>
+      <div><dt>预期序号</dt><dd>$expected</dd></div><div><dt>正向差</dt><dd>$distance</dd></div>
+      <div><dt>数据记录数</dt><dd>$count</dd></div><div><dt>导出时间（秒）</dt><dd>$export_time</dd></div></dl>
+    $alert
+    <h3>模板与采样事件</h3>$events
+    <h3>字段证据</h3>$records
+    <details><summary>展开消息十六进制</summary><pre>$raw</pre></details>
+  </section>
+</div>

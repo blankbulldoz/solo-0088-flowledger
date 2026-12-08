@@ -1,0 +1,17 @@
+<div class="page-title"><h1>计量工作纸</h1><a href="/captures/$key">返回消息证据</a></div>
+<section class="panel"><h2>查询范围</h2>
+<form class="query" method="get">
+  <label>起点毫秒（含） <input name="from" value="$q_from" inputmode="numeric" required></label>
+  <label>终点毫秒（不含） <input name="to" value="$q_to" inputmode="numeric" required></label>
+  <label>会话 <input name="session" value="$q_session"></label>
+  <label>观测域 <input name="domain" value="$q_domain" inputmode="numeric"></label>
+  <label>入口 <input name="ingress" value="$q_ingress" inputmode="numeric"></label>
+  <label>端点甲 <input name="peer_a" value="$q_peer_a"></label>
+  <label>端点乙 <input name="peer_b" value="$q_peer_b"></label>
+  <button>复算工作纸</button>
+</form></section>
+<div class="strip"><span><strong>$observed</strong> 实测字节</span><span><strong>$estimated</strong> 完整估值字节</span><span><strong>$scale</strong> 采样覆盖</span></div>
+<section class="panel"><div class="line-title"><h2>按采集入口分组</h2>
+<div class="actions"><a href="$csv">下载 CSV</a><form method="post" action="/captures/$key/handoff">$hidden<button class="secondary">封存交接件</button></form></div></div>
+$groups</section>
+<section class="panel"><h2>计量来源</h2>$rows</section>

@@ -1,0 +1,12 @@
+<div class="page-title"><h1>采集入口</h1><form action="/sample" method="post"><button>打开岬角示例</button></form></div>
+<div class="intake-grid">
+  <section class="panel"><h2>导入录制</h2><form action="/intake" method="post">
+    <label for="capture">格式 1 的 IPFIX 录制 JSON</label>
+    <textarea id="capture" name="capture" rows="9" required spellcheck="false"></textarea>
+    <button>解码并查看</button></form></section>
+  <section class="panel"><h2>接收交接件</h2><form action="/receive" method="post">
+    <label for="handoff">由工作纸封存的交接 JSON</label>
+    <textarea id="handoff" name="handoff" rows="9" required spellcheck="false"></textarea>
+    <button class="secondary">独立复算</button></form></section>
+</div>
+<section class="panel"><h2>录制证据库</h2><ul class="catalog">$entries</ul></section>

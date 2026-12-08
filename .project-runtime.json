@@ -1,0 +1,54 @@
+{
+  "language": "Python",
+  "project_shape": "fullstack",
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".css"
+  ],
+  "build_command": "python3 -m compileall -q flowledger examples",
+  "run_command": "python3 -m flowledger",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "intake",
+      "command": "python3 -m examples.verify_http intake"
+    },
+    {
+      "workflow_id": "templates",
+      "command": "python3 -m examples.verify_http templates"
+    },
+    {
+      "workflow_id": "continuity",
+      "command": "python3 -m examples.verify_http continuity"
+    },
+    {
+      "workflow_id": "message",
+      "command": "python3 -m examples.verify_http message"
+    },
+    {
+      "workflow_id": "sampling",
+      "command": "python3 -m examples.verify_http sampling"
+    },
+    {
+      "workflow_id": "window",
+      "command": "python3 -m examples.verify_http window"
+    },
+    {
+      "workflow_id": "peers",
+      "command": "python3 -m examples.verify_http peers"
+    },
+    {
+      "workflow_id": "csv",
+      "command": "python3 -m examples.verify_http csv"
+    },
+    {
+      "workflow_id": "seal",
+      "command": "python3 -m examples.verify_http seal"
+    },
+    {
+      "workflow_id": "receive",
+      "command": "python3 -m examples.verify_http receive"
+    }
+  ]
+}

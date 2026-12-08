@@ -1,0 +1,2563 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "基础设施",
+  "project_subdirection": "网络相关",
+  "supported_task_types": [
+    "功能开发",
+    "代码重构",
+    "功能优化",
+    "质量保障",
+    "项目维护",
+    "技术讨论",
+    "问题排查与诊断",
+    "部署运维",
+    "泛Agent需求"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "源位置、作用域、序号及分窗计量皆可支持新增跨观测场景。",
+      "source_anchors": [
+        "flowledger/replay/engine.py",
+        "flowledger/meter/worksheet.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "基线周转与异常路径验证未留下可证实且符合困难条件的缺陷。",
+      "source_anchors": [
+        "flowledger/replay/engine.py"
+      ]
+    },
+    "代码重构": {
+      "status": "supported",
+      "reason": "解码负责线序机械工作和向工作状态投影，可以论证移交职责且保持整条消息拒绝、原始顺序及出处。",
+      "source_anchors": [
+        "flowledger/replay/decode.py",
+        "flowledger/replay/engine.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "工作纸、选项记录和端点查询都有真实行为及向下消费，能在维持已有口径下拓展。",
+      "source_anchors": [
+        "flowledger/replay/sampling.py",
+        "flowledger/meter/scopes.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "unsupported",
+      "reason": "标准库基线暂无明确需升级的依赖或已承诺迁移目标，贸然替换证据库会与值守恢复重合。",
+      "source_anchors": [
+        "flowledger/custody/database.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "样例提供复用的消息构造器和独立可读的领域规则，可设计关系型线级验收。",
+      "source_anchors": [
+        "flowledger/wire/records.py",
+        "flowledger/replay/sequence.py"
+      ]
+    },
+    "项目维护": {
+      "status": "supported",
+      "reason": "采集切片边界、序号断点和出具计量前的选项确证足以支持设备交接手册。",
+      "source_anchors": [
+        "flowledger/replay/sequence.py",
+        "flowledger/custody/handoff.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "supported",
+      "reason": "严格线序和状态放弃策略可以比较证据完整性与继续计量的取舍。",
+      "source_anchors": [
+        "flowledger/replay/decode.py",
+        "flowledger/replay/sessions.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "supported",
+      "reason": "消息 6、7 和 9 允许由同号异会话、撤回及拒绝证据解释为什么断点与倍率变化分离。",
+      "source_anchors": [
+        "flowledger/replay/registry.py",
+        "flowledger/replay/engine.py"
+      ]
+    },
+    "部署运维": {
+      "status": "supported",
+      "reason": "证据库重启及独立复算是现有流程，可作为隔离切换前后的在岗就绪条件。",
+      "source_anchors": [
+        "flowledger/custody/database.py",
+        "flowledger/custody/handoff.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "supported",
+      "reason": "现有样本的原始数据具备来源分歧和可独立重算口径，可协助制作值班证据文件。",
+      "source_anchors": [
+        "flowledger/flows/evidence.py",
+        "flowledger/meter/worksheet.py"
+      ]
+    }
+  },
+  "entities": [
+    {
+      "id": "normal",
+      "label": "录制",
+      "relations": [
+        "intake"
+      ],
+      "invariants": [
+        "会话名、字节大小和消息顺序确定输入范围"
+      ]
+    },
+    {
+      "id": "framing",
+      "label": "消息集合",
+      "relations": [
+        "message"
+      ],
+      "invariants": [
+        "集合偏移落在本消息所声明长度内"
+      ]
+    },
+    {
+      "id": "define",
+      "label": "模板代次",
+      "relations": [
+        "templates"
+      ],
+      "invariants": [
+        "同代刷新与撤回后重用的编号相同但生命周期不同"
+      ]
+    },
+    {
+      "id": "scope",
+      "label": "会话观测域",
+      "relations": [
+        "templates"
+      ],
+      "invariants": [
+        "同一编号在另一会话或域不能继承"
+      ]
+    },
+    {
+      "id": "shape",
+      "label": "字段值",
+      "relations": [
+        "message"
+      ],
+      "invariants": [
+        "格式给出最短记录而扩展长度改变实际消费"
+      ]
+    },
+    {
+      "id": "continuity",
+      "label": "导出序号",
+      "relations": [
+        "continuity"
+      ],
+      "invariants": [
+        "分离模环前跳、回绕与不可确定方向"
+      ]
+    },
+    {
+      "id": "staging",
+      "label": "单消息处理",
+      "relations": [
+        "sampling"
+      ],
+      "invariants": [
+        "拒绝前的局部采样和模板变化都不可对后续流生效"
+      ]
+    },
+    {
+      "id": "sampling",
+      "label": "入口采样规则",
+      "relations": [
+        "sampling"
+      ],
+      "invariants": [
+        "规则应来自恰好匹配的作用域和值"
+      ]
+    },
+    {
+      "id": "projection",
+      "label": "投影流",
+      "relations": [
+        "message"
+      ],
+      "invariants": [
+        "投影需要完整地址族和必需计量属性，不能改变记录计数"
+      ]
+    },
+    {
+      "id": "window",
+      "label": "时间窗口",
+      "relations": [
+        "window"
+      ],
+      "invariants": [
+        "流起点必须在左闭右开界内"
+      ]
+    },
+    {
+      "id": "peer",
+      "label": "端点对",
+      "relations": [
+        "peers"
+      ],
+      "invariants": [
+        "地址顺序和合法 IPv6 表达不应改变查询身份"
+      ]
+    },
+    {
+      "id": "estimate",
+      "label": "估计覆盖",
+      "relations": [
+        "window"
+      ],
+      "invariants": [
+        "未知行仍计实测但阻止完整估值"
+      ]
+    },
+    {
+      "id": "detail",
+      "label": "行级明细",
+      "relations": [
+        "csv"
+      ],
+      "invariants": [
+        "零值与未知保持可区分且源位置完整"
+      ]
+    },
+    {
+      "id": "freeze",
+      "label": "交接计算口径",
+      "relations": [
+        "seal"
+      ],
+      "invariants": [
+        "录制、规范查键、口径和结果摘要共同限定交接"
+      ]
+    },
+    {
+      "id": "verify",
+      "label": "接收件",
+      "relations": [
+        "receive"
+      ],
+      "invariants": [
+        "单独修改外层摘要不能取得复算认可"
+      ]
+    },
+    {
+      "id": "commit",
+      "label": "证据库",
+      "relations": [
+        "receive"
+      ],
+      "invariants": [
+        "源录制写入和交接索引以同一事务提交"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "录制",
+      "states": [
+        "未接收",
+        "已解码并编目",
+        "拒绝"
+      ],
+      "transitions": [
+        "校验和解码完成后编目",
+        "结构或规模超限拒绝"
+      ],
+      "invariants": [
+        "拒绝不写入索引"
+      ]
+    },
+    {
+      "subject": "模板",
+      "states": [
+        "未定义",
+        "活跃",
+        "撤回"
+      ],
+      "transitions": [
+        "首次定义激活",
+        "同内容刷新不变代次",
+        "撤回后允许再定义"
+      ],
+      "invariants": [
+        "编号重用与原定义消息可区分"
+      ]
+    },
+    {
+      "subject": "消息",
+      "states": [
+        "待解释",
+        "已解码",
+        "有未解集合",
+        "已拒绝"
+      ],
+      "transitions": [
+        "全已知则解码",
+        "未知模板保留可用集合",
+        "坏格式放弃暂存状态"
+      ],
+      "invariants": [
+        "已拒绝消息不能发布部分写入"
+      ]
+    },
+    {
+      "subject": "连续性锚点",
+      "states": [
+        "未知",
+        "已知"
+      ],
+      "transitions": [
+        "已知记录数推出下一序号",
+        "拒绝或未知记录数使后续重建锚点"
+      ],
+      "invariants": [
+        "未有依据时不估缺口"
+      ]
+    },
+    {
+      "subject": "入口采样",
+      "states": [
+        "无有效值",
+        "生效"
+      ],
+      "transitions": [
+        "正值发布倍率",
+        "零值清除",
+        "新会话独立生效"
+      ],
+      "invariants": [
+        "已投影流保留其当时适用出处"
+      ]
+    },
+    {
+      "subject": "交接件",
+      "states": [
+        "待复算",
+        "已验证",
+        "拒绝"
+      ],
+      "transitions": [
+        "只写入独立复算成功件",
+        "校验失败拒绝"
+      ],
+      "invariants": [
+        "接收的交接件和录制同时写入"
+      ]
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "录制接收",
+      "occupied_by": [
+        "intake"
+      ],
+      "available": true
+    },
+    {
+      "family": "作用域与模板",
+      "occupied_by": [
+        "templates"
+      ],
+      "available": true
+    },
+    {
+      "family": "导出序号",
+      "occupied_by": [
+        "continuity"
+      ],
+      "available": true
+    },
+    {
+      "family": "消息线级证据",
+      "occupied_by": [
+        "message"
+      ],
+      "available": true
+    },
+    {
+      "family": "逐记录的采样出处",
+      "occupied_by": [
+        "sampling"
+      ],
+      "available": true
+    },
+    {
+      "family": "计量工作纸",
+      "occupied_by": [
+        "window"
+      ],
+      "available": true
+    },
+    {
+      "family": "双向端点下钻",
+      "occupied_by": [
+        "peers"
+      ],
+      "available": true
+    },
+    {
+      "family": "可追溯明细",
+      "occupied_by": [
+        "csv"
+      ],
+      "available": true
+    },
+    {
+      "family": "工作纸封存",
+      "occupied_by": [
+        "seal"
+      ],
+      "available": true
+    },
+    {
+      "family": "独立接收",
+      "occupied_by": [
+        "receive"
+      ],
+      "available": true
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "normal",
+      "anchor": "录制",
+      "entry": "flowledger/replay/capture.py::normalize",
+      "distinct_outcome": "录制摘要与消息数",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "framing",
+      "anchor": "消息集合",
+      "entry": "flowledger/wire/packets.py::unpack",
+      "distinct_outcome": "消息边界和字段截断证据",
+      "mechanism": "error_propagation"
+    },
+    {
+      "id": "define",
+      "anchor": "模板代次",
+      "entry": "flowledger/replay/registry.py::apply",
+      "distinct_outcome": "定义来源、代次与受影响编号",
+      "mechanism": "resource_lifecycle"
+    },
+    {
+      "id": "scope",
+      "anchor": "会话观测域",
+      "entry": "flowledger/replay/sessions.py::get",
+      "distinct_outcome": "同号的独立活动定义",
+      "mechanism": "state_machine"
+    },
+    {
+      "id": "shape",
+      "anchor": "字段值",
+      "entry": "flowledger/wire/records.py::data_records",
+      "distinct_outcome": "记录偏移、零填充与原始字段",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "continuity",
+      "anchor": "导出序号",
+      "entry": "flowledger/replay/sequence.py::classify",
+      "distinct_outcome": "缺口或顺序不确定证据",
+      "mechanism": "time_semantics"
+    },
+    {
+      "id": "staging",
+      "anchor": "单消息处理",
+      "entry": "flowledger/replay/engine.py::replay",
+      "distinct_outcome": "回放的原状态与拒绝详情",
+      "mechanism": "recovery_rollback"
+    },
+    {
+      "id": "sampling",
+      "anchor": "入口采样规则",
+      "entry": "flowledger/replay/sampling.py::apply",
+      "distinct_outcome": "清除状态、来源位置和倍率",
+      "mechanism": "lineage"
+    },
+    {
+      "id": "projection",
+      "anchor": "投影流",
+      "entry": "flowledger/flows/projection.py::project",
+      "distinct_outcome": "字段行和计量流两个结果",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "window",
+      "anchor": "时间窗口",
+      "entry": "flowledger/meter/scopes.py::select",
+      "distinct_outcome": "边界筛选的整条流",
+      "mechanism": "time_semantics"
+    },
+    {
+      "id": "peer",
+      "anchor": "端点对",
+      "entry": "flowledger/meter/query.py::normalize",
+      "distinct_outcome": "两个方向共享工作纸键",
+      "mechanism": "idempotency"
+    },
+    {
+      "id": "estimate",
+      "anchor": "估计覆盖",
+      "entry": "flowledger/meter/totals.py::report",
+      "distinct_outcome": "已知小计与完整估值分别显示",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "detail",
+      "anchor": "行级明细",
+      "entry": "flowledger/meter/csvfile.py::serialize",
+      "distinct_outcome": "可核对源字节和采样消息的单行",
+      "mechanism": "lineage"
+    },
+    {
+      "id": "freeze",
+      "anchor": "交接计算口径",
+      "entry": "flowledger/custody/handoff.py::seal",
+      "distinct_outcome": "同一工作纸的固定交接身份",
+      "mechanism": "export_freeze"
+    },
+    {
+      "id": "verify",
+      "anchor": "接收件",
+      "entry": "flowledger/custody/handoff.py::verify",
+      "distinct_outcome": "内容与计算结果一致性的接收判定",
+      "mechanism": "versioning_audit"
+    },
+    {
+      "id": "commit",
+      "anchor": "证据库",
+      "entry": "flowledger/custody/catalog.py::put_receipt",
+      "distinct_outcome": "重启后可查的父子关系",
+      "mechanism": "batch_transaction"
+    }
+  ],
+  "tension_points": [
+    {
+      "workflow_id": "intake",
+      "description": "校验结构并解码，再规范化保存和编目，同时保留判定条件：示例持久化且重复导入仍为一份",
+      "observable_failure": "格式 2 拒绝，无新库记录"
+    },
+    {
+      "workflow_id": "templates",
+      "description": "逐集合解码控制项并替换作用域内的定义状态，同时保留判定条件：消息 8 激活代次 2，消息 7 没有继承其他会话缓存",
+      "observable_failure": "异构替换整条拒绝，已生效模板不变"
+    },
+    {
+      "workflow_id": "continuity",
+      "description": "按已解码记录数预测期望值并分类模环差，同时保留判定条件：消息 4 回绕连续，消息 5 正向差 2",
+      "observable_failure": "未知计数后重建，较旧序号只标顺序不确定"
+    },
+    {
+      "workflow_id": "message",
+      "description": "用活跃定义解释字节并投影计量流，保留原始值与位置，同时保留判定条件：消息 10 能查到 255 字节企业字段，消息 13 找得到未投影记录",
+      "observable_failure": "越界消息号拒绝，无法投影的合法记录仍有证据"
+    },
+    {
+      "workflow_id": "sampling",
+      "description": "用选项记录更新入口规则，流投影保存当时出处，同时保留判定条件：消息 10 采用消息 5 的倍率 20",
+      "observable_failure": "消息 9 更新 99 仍整体否决，新会话和清除后未知"
+    },
+    {
+      "workflow_id": "window",
+      "description": "以起点选窗口并汇总实测和已知估值，同时保留判定条件：全窗口 10 行 758 字节、5 行可估、已知估值小计 6820",
+      "observable_failure": "区间非法拒绝，混合覆盖不能给完整估值"
+    },
+    {
+      "workflow_id": "peers",
+      "description": "规范化 IP，对无向端点及额外作用域求交集，同时保留判定条件：调换端点保持同一查询和双向九行",
+      "observable_failure": "缺一个端点拒绝；有两个合法地址但无行时显示为空"
+    },
+    {
+      "workflow_id": "csv",
+      "description": "按真实工作纸选择写出行级计量和位置，同时保留判定条件：CSV 实测 758 字节，消息 10 同时带代次 2 与采样消息 5",
+      "observable_failure": "未知倍率及估值为空，实测照常交付"
+    },
+    {
+      "workflow_id": "seal",
+      "description": "复算归一范围，用原录制、约定口径和结果生成摘要，同时保留判定条件：交换双向查询的输入顺序得到同件",
+      "observable_failure": "非法窗口不生成交接件"
+    },
+    {
+      "workflow_id": "receive",
+      "description": "验证完整复算值，事务写入原录制与交接件后重启，同时保留判定条件：接收件和录制重启可查",
+      "observable_failure": "改结果并重算外层摘要也拒绝，库无半份记录"
+    }
+  ],
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "maximum_project_prompts": 10,
+    "minimum_active_prompts": {},
+    "minimum_anchors": {
+      "功能开发": 15,
+      "功能优化": 15,
+      "质量保障": 15,
+      "部署运维": 15,
+      "泛Agent需求": 15
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "prompt_anchors": [
+    {
+      "id": "1-normal",
+      "task_type": "功能开发",
+      "capability_family": "录制接收",
+      "subject": "录制",
+      "state": "结构受理",
+      "invariant": "会话名、字节大小和消息顺序确定输入范围",
+      "observable": "可供新增流程消费的录制摘要与消息数",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "intake"
+      ],
+      "source_anchors": [
+        "flowledger/replay/capture.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/capture.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      },
+      "extension_seam_id": "normal"
+    },
+    {
+      "id": "1-framing",
+      "task_type": "功能开发",
+      "capability_family": "消息线级证据",
+      "subject": "消息集合",
+      "state": "逐条切片",
+      "invariant": "集合偏移落在本消息所声明长度内",
+      "observable": "可供新增流程消费的消息边界和字段截断证据",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/wire/packets.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/wire/packets.py"
+        ],
+        "functions": [
+          "unpack"
+        ]
+      },
+      "extension_seam_id": "framing"
+    },
+    {
+      "id": "1-define",
+      "task_type": "功能开发",
+      "capability_family": "作用域与模板",
+      "subject": "模板代次",
+      "state": "有效定义",
+      "invariant": "同代刷新与撤回后重用的编号相同但生命周期不同",
+      "observable": "可供新增流程消费的定义来源、代次与受影响编号",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "templates"
+      ],
+      "source_anchors": [
+        "flowledger/replay/registry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/registry.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      },
+      "extension_seam_id": "define"
+    },
+    {
+      "id": "1-scope",
+      "task_type": "功能开发",
+      "capability_family": "作用域与模板",
+      "subject": "会话观测域",
+      "state": "并存状态",
+      "invariant": "同一编号在另一会话或域不能继承",
+      "observable": "可供新增流程消费的同号的独立活动定义",
+      "primary_mechanism": "state_machine",
+      "workflow_ids": [
+        "templates"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sessions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sessions.py"
+        ],
+        "functions": [
+          "get"
+        ]
+      },
+      "extension_seam_id": "scope"
+    },
+    {
+      "id": "1-shape",
+      "task_type": "功能开发",
+      "capability_family": "消息线级证据",
+      "subject": "字段值",
+      "state": "动态记录边界",
+      "invariant": "格式给出最短记录而扩展长度改变实际消费",
+      "observable": "可供新增流程消费的记录偏移、零填充与原始字段",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/wire/records.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/wire/records.py"
+        ],
+        "functions": [
+          "data_records"
+        ]
+      },
+      "extension_seam_id": "shape"
+    },
+    {
+      "id": "1-continuity",
+      "task_type": "功能开发",
+      "capability_family": "导出序号",
+      "subject": "导出序号",
+      "state": "锚定后",
+      "invariant": "分离模环前跳、回绕与不可确定方向",
+      "observable": "可供新增流程消费的缺口或顺序不确定证据",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "continuity"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sequence.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sequence.py"
+        ],
+        "functions": [
+          "classify"
+        ]
+      },
+      "extension_seam_id": "continuity"
+    },
+    {
+      "id": "1-staging",
+      "task_type": "功能开发",
+      "capability_family": "逐记录的采样出处",
+      "subject": "单消息处理",
+      "state": "尝试提交",
+      "invariant": "拒绝前的局部采样和模板变化都不可对后续流生效",
+      "observable": "可供新增流程消费的回放的原状态与拒绝详情",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "sampling"
+      ],
+      "source_anchors": [
+        "flowledger/replay/engine.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/engine.py"
+        ],
+        "functions": [
+          "replay"
+        ]
+      },
+      "extension_seam_id": "staging"
+    },
+    {
+      "id": "1-sampling",
+      "task_type": "功能开发",
+      "capability_family": "逐记录的采样出处",
+      "subject": "入口采样规则",
+      "state": "声明／清除",
+      "invariant": "规则应来自恰好匹配的作用域和值",
+      "observable": "可供新增流程消费的清除状态、来源位置和倍率",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "sampling"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sampling.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sampling.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      },
+      "extension_seam_id": "sampling"
+    },
+    {
+      "id": "1-projection",
+      "task_type": "功能开发",
+      "capability_family": "消息线级证据",
+      "subject": "投影流",
+      "state": "记录可解",
+      "invariant": "投影需要完整地址族和必需计量属性，不能改变记录计数",
+      "observable": "可供新增流程消费的字段行和计量流两个结果",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/flows/projection.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/flows/projection.py"
+        ],
+        "functions": [
+          "project"
+        ]
+      },
+      "extension_seam_id": "projection"
+    },
+    {
+      "id": "1-window",
+      "task_type": "功能开发",
+      "capability_family": "计量工作纸",
+      "subject": "时间窗口",
+      "state": "执行数据查询",
+      "invariant": "流起点必须在左闭右开界内",
+      "observable": "可供新增流程消费的边界筛选的整条流",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "window"
+      ],
+      "source_anchors": [
+        "flowledger/meter/scopes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/scopes.py"
+        ],
+        "functions": [
+          "select"
+        ]
+      },
+      "extension_seam_id": "window"
+    },
+    {
+      "id": "1-peer",
+      "task_type": "功能开发",
+      "capability_family": "双向端点下钻",
+      "subject": "端点对",
+      "state": "请求归一化",
+      "invariant": "地址顺序和合法 IPv6 表达不应改变查询身份",
+      "observable": "可供新增流程消费的两个方向共享工作纸键",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "peers"
+      ],
+      "source_anchors": [
+        "flowledger/meter/query.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/query.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      },
+      "extension_seam_id": "peer"
+    },
+    {
+      "id": "1-estimate",
+      "task_type": "功能开发",
+      "capability_family": "计量工作纸",
+      "subject": "估计覆盖",
+      "state": "分组复算",
+      "invariant": "未知行仍计实测但阻止完整估值",
+      "observable": "可供新增流程消费的已知小计与完整估值分别显示",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "window"
+      ],
+      "source_anchors": [
+        "flowledger/meter/totals.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/totals.py"
+        ],
+        "functions": [
+          "report"
+        ]
+      },
+      "extension_seam_id": "estimate"
+    },
+    {
+      "id": "1-detail",
+      "task_type": "功能开发",
+      "capability_family": "可追溯明细",
+      "subject": "行级明细",
+      "state": "下载",
+      "invariant": "零值与未知保持可区分且源位置完整",
+      "observable": "可供新增流程消费的可核对源字节和采样消息的单行",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "csv"
+      ],
+      "source_anchors": [
+        "flowledger/meter/csvfile.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/csvfile.py"
+        ],
+        "functions": [
+          "serialize"
+        ]
+      },
+      "extension_seam_id": "detail"
+    },
+    {
+      "id": "1-freeze",
+      "task_type": "功能开发",
+      "capability_family": "工作纸封存",
+      "subject": "交接计算口径",
+      "state": "封存",
+      "invariant": "录制、规范查键、口径和结果摘要共同限定交接",
+      "observable": "可供新增流程消费的同一工作纸的固定交接身份",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "seal"
+      ],
+      "source_anchors": [
+        "flowledger/custody/handoff.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/handoff.py"
+        ],
+        "functions": [
+          "seal"
+        ]
+      },
+      "extension_seam_id": "freeze"
+    },
+    {
+      "id": "1-verify",
+      "task_type": "功能开发",
+      "capability_family": "独立接收",
+      "subject": "接收件",
+      "state": "独立复算",
+      "invariant": "单独修改外层摘要不能取得复算认可",
+      "observable": "可供新增流程消费的内容与计算结果一致性的接收判定",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "receive"
+      ],
+      "source_anchors": [
+        "flowledger/custody/handoff.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/handoff.py"
+        ],
+        "functions": [
+          "verify"
+        ]
+      },
+      "extension_seam_id": "verify"
+    },
+    {
+      "id": "1-commit",
+      "task_type": "功能开发",
+      "capability_family": "独立接收",
+      "subject": "证据库",
+      "state": "持久接收",
+      "invariant": "源录制写入和交接索引以同一事务提交",
+      "observable": "可供新增流程消费的重启后可查的父子关系",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "receive"
+      ],
+      "source_anchors": [
+        "flowledger/custody/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/catalog.py"
+        ],
+        "functions": [
+          "put_receipt"
+        ]
+      },
+      "extension_seam_id": "commit"
+    },
+    {
+      "id": "2-normal",
+      "task_type": "功能优化",
+      "capability_family": "录制接收",
+      "subject": "录制",
+      "state": "结构受理",
+      "invariant": "会话名、字节大小和消息顺序确定输入范围",
+      "observable": "要维持兼容的录制摘要与消息数",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "intake"
+      ],
+      "source_anchors": [
+        "flowledger/replay/capture.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/capture.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "2-framing",
+      "task_type": "功能优化",
+      "capability_family": "消息线级证据",
+      "subject": "消息集合",
+      "state": "逐条切片",
+      "invariant": "集合偏移落在本消息所声明长度内",
+      "observable": "要维持兼容的消息边界和字段截断证据",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/wire/packets.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/wire/packets.py"
+        ],
+        "functions": [
+          "unpack"
+        ]
+      }
+    },
+    {
+      "id": "2-define",
+      "task_type": "功能优化",
+      "capability_family": "作用域与模板",
+      "subject": "模板代次",
+      "state": "有效定义",
+      "invariant": "同代刷新与撤回后重用的编号相同但生命周期不同",
+      "observable": "要维持兼容的定义来源、代次与受影响编号",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "templates"
+      ],
+      "source_anchors": [
+        "flowledger/replay/registry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/registry.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "2-scope",
+      "task_type": "功能优化",
+      "capability_family": "作用域与模板",
+      "subject": "会话观测域",
+      "state": "并存状态",
+      "invariant": "同一编号在另一会话或域不能继承",
+      "observable": "要维持兼容的同号的独立活动定义",
+      "primary_mechanism": "state_machine",
+      "workflow_ids": [
+        "templates"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sessions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sessions.py"
+        ],
+        "functions": [
+          "get"
+        ]
+      }
+    },
+    {
+      "id": "2-shape",
+      "task_type": "功能优化",
+      "capability_family": "消息线级证据",
+      "subject": "字段值",
+      "state": "动态记录边界",
+      "invariant": "格式给出最短记录而扩展长度改变实际消费",
+      "observable": "要维持兼容的记录偏移、零填充与原始字段",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/wire/records.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/wire/records.py"
+        ],
+        "functions": [
+          "data_records"
+        ]
+      }
+    },
+    {
+      "id": "2-continuity",
+      "task_type": "功能优化",
+      "capability_family": "导出序号",
+      "subject": "导出序号",
+      "state": "锚定后",
+      "invariant": "分离模环前跳、回绕与不可确定方向",
+      "observable": "要维持兼容的缺口或顺序不确定证据",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "continuity"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sequence.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sequence.py"
+        ],
+        "functions": [
+          "classify"
+        ]
+      }
+    },
+    {
+      "id": "2-staging",
+      "task_type": "功能优化",
+      "capability_family": "逐记录的采样出处",
+      "subject": "单消息处理",
+      "state": "尝试提交",
+      "invariant": "拒绝前的局部采样和模板变化都不可对后续流生效",
+      "observable": "要维持兼容的回放的原状态与拒绝详情",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "sampling"
+      ],
+      "source_anchors": [
+        "flowledger/replay/engine.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/engine.py"
+        ],
+        "functions": [
+          "replay"
+        ]
+      }
+    },
+    {
+      "id": "2-sampling",
+      "task_type": "功能优化",
+      "capability_family": "逐记录的采样出处",
+      "subject": "入口采样规则",
+      "state": "声明／清除",
+      "invariant": "规则应来自恰好匹配的作用域和值",
+      "observable": "要维持兼容的清除状态、来源位置和倍率",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "sampling"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sampling.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sampling.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "2-projection",
+      "task_type": "功能优化",
+      "capability_family": "消息线级证据",
+      "subject": "投影流",
+      "state": "记录可解",
+      "invariant": "投影需要完整地址族和必需计量属性，不能改变记录计数",
+      "observable": "要维持兼容的字段行和计量流两个结果",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/flows/projection.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/flows/projection.py"
+        ],
+        "functions": [
+          "project"
+        ]
+      }
+    },
+    {
+      "id": "2-window",
+      "task_type": "功能优化",
+      "capability_family": "计量工作纸",
+      "subject": "时间窗口",
+      "state": "执行数据查询",
+      "invariant": "流起点必须在左闭右开界内",
+      "observable": "要维持兼容的边界筛选的整条流",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "window"
+      ],
+      "source_anchors": [
+        "flowledger/meter/scopes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/scopes.py"
+        ],
+        "functions": [
+          "select"
+        ]
+      }
+    },
+    {
+      "id": "2-peer",
+      "task_type": "功能优化",
+      "capability_family": "双向端点下钻",
+      "subject": "端点对",
+      "state": "请求归一化",
+      "invariant": "地址顺序和合法 IPv6 表达不应改变查询身份",
+      "observable": "要维持兼容的两个方向共享工作纸键",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "peers"
+      ],
+      "source_anchors": [
+        "flowledger/meter/query.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/query.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "2-estimate",
+      "task_type": "功能优化",
+      "capability_family": "计量工作纸",
+      "subject": "估计覆盖",
+      "state": "分组复算",
+      "invariant": "未知行仍计实测但阻止完整估值",
+      "observable": "要维持兼容的已知小计与完整估值分别显示",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "window"
+      ],
+      "source_anchors": [
+        "flowledger/meter/totals.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/totals.py"
+        ],
+        "functions": [
+          "report"
+        ]
+      }
+    },
+    {
+      "id": "2-detail",
+      "task_type": "功能优化",
+      "capability_family": "可追溯明细",
+      "subject": "行级明细",
+      "state": "下载",
+      "invariant": "零值与未知保持可区分且源位置完整",
+      "observable": "要维持兼容的可核对源字节和采样消息的单行",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "csv"
+      ],
+      "source_anchors": [
+        "flowledger/meter/csvfile.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/csvfile.py"
+        ],
+        "functions": [
+          "serialize"
+        ]
+      }
+    },
+    {
+      "id": "2-freeze",
+      "task_type": "功能优化",
+      "capability_family": "工作纸封存",
+      "subject": "交接计算口径",
+      "state": "封存",
+      "invariant": "录制、规范查键、口径和结果摘要共同限定交接",
+      "observable": "要维持兼容的同一工作纸的固定交接身份",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "seal"
+      ],
+      "source_anchors": [
+        "flowledger/custody/handoff.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/handoff.py"
+        ],
+        "functions": [
+          "seal"
+        ]
+      }
+    },
+    {
+      "id": "2-verify",
+      "task_type": "功能优化",
+      "capability_family": "独立接收",
+      "subject": "接收件",
+      "state": "独立复算",
+      "invariant": "单独修改外层摘要不能取得复算认可",
+      "observable": "要维持兼容的内容与计算结果一致性的接收判定",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "receive"
+      ],
+      "source_anchors": [
+        "flowledger/custody/handoff.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/handoff.py"
+        ],
+        "functions": [
+          "verify"
+        ]
+      }
+    },
+    {
+      "id": "2-commit",
+      "task_type": "功能优化",
+      "capability_family": "独立接收",
+      "subject": "证据库",
+      "state": "持久接收",
+      "invariant": "源录制写入和交接索引以同一事务提交",
+      "observable": "要维持兼容的重启后可查的父子关系",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "receive"
+      ],
+      "source_anchors": [
+        "flowledger/custody/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/catalog.py"
+        ],
+        "functions": [
+          "put_receipt"
+        ]
+      }
+    },
+    {
+      "id": "3-normal",
+      "task_type": "质量保障",
+      "capability_family": "录制接收",
+      "subject": "录制",
+      "state": "结构受理",
+      "invariant": "会话名、字节大小和消息顺序确定输入范围",
+      "observable": "可独立核对的录制摘要与消息数",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "intake"
+      ],
+      "source_anchors": [
+        "flowledger/replay/capture.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/capture.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "3-framing",
+      "task_type": "质量保障",
+      "capability_family": "消息线级证据",
+      "subject": "消息集合",
+      "state": "逐条切片",
+      "invariant": "集合偏移落在本消息所声明长度内",
+      "observable": "可独立核对的消息边界和字段截断证据",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/wire/packets.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/wire/packets.py"
+        ],
+        "functions": [
+          "unpack"
+        ]
+      }
+    },
+    {
+      "id": "3-define",
+      "task_type": "质量保障",
+      "capability_family": "作用域与模板",
+      "subject": "模板代次",
+      "state": "有效定义",
+      "invariant": "同代刷新与撤回后重用的编号相同但生命周期不同",
+      "observable": "可独立核对的定义来源、代次与受影响编号",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "templates"
+      ],
+      "source_anchors": [
+        "flowledger/replay/registry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/registry.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "3-scope",
+      "task_type": "质量保障",
+      "capability_family": "作用域与模板",
+      "subject": "会话观测域",
+      "state": "并存状态",
+      "invariant": "同一编号在另一会话或域不能继承",
+      "observable": "可独立核对的同号的独立活动定义",
+      "primary_mechanism": "state_machine",
+      "workflow_ids": [
+        "templates"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sessions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sessions.py"
+        ],
+        "functions": [
+          "get"
+        ]
+      }
+    },
+    {
+      "id": "3-shape",
+      "task_type": "质量保障",
+      "capability_family": "消息线级证据",
+      "subject": "字段值",
+      "state": "动态记录边界",
+      "invariant": "格式给出最短记录而扩展长度改变实际消费",
+      "observable": "可独立核对的记录偏移、零填充与原始字段",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/wire/records.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/wire/records.py"
+        ],
+        "functions": [
+          "data_records"
+        ]
+      }
+    },
+    {
+      "id": "3-continuity",
+      "task_type": "质量保障",
+      "capability_family": "导出序号",
+      "subject": "导出序号",
+      "state": "锚定后",
+      "invariant": "分离模环前跳、回绕与不可确定方向",
+      "observable": "可独立核对的缺口或顺序不确定证据",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "continuity"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sequence.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sequence.py"
+        ],
+        "functions": [
+          "classify"
+        ]
+      }
+    },
+    {
+      "id": "3-staging",
+      "task_type": "质量保障",
+      "capability_family": "逐记录的采样出处",
+      "subject": "单消息处理",
+      "state": "尝试提交",
+      "invariant": "拒绝前的局部采样和模板变化都不可对后续流生效",
+      "observable": "可独立核对的回放的原状态与拒绝详情",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "sampling"
+      ],
+      "source_anchors": [
+        "flowledger/replay/engine.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/engine.py"
+        ],
+        "functions": [
+          "replay"
+        ]
+      }
+    },
+    {
+      "id": "3-sampling",
+      "task_type": "质量保障",
+      "capability_family": "逐记录的采样出处",
+      "subject": "入口采样规则",
+      "state": "声明／清除",
+      "invariant": "规则应来自恰好匹配的作用域和值",
+      "observable": "可独立核对的清除状态、来源位置和倍率",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "sampling"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sampling.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sampling.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "3-projection",
+      "task_type": "质量保障",
+      "capability_family": "消息线级证据",
+      "subject": "投影流",
+      "state": "记录可解",
+      "invariant": "投影需要完整地址族和必需计量属性，不能改变记录计数",
+      "observable": "可独立核对的字段行和计量流两个结果",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/flows/projection.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/flows/projection.py"
+        ],
+        "functions": [
+          "project"
+        ]
+      }
+    },
+    {
+      "id": "3-window",
+      "task_type": "质量保障",
+      "capability_family": "计量工作纸",
+      "subject": "时间窗口",
+      "state": "执行数据查询",
+      "invariant": "流起点必须在左闭右开界内",
+      "observable": "可独立核对的边界筛选的整条流",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "window"
+      ],
+      "source_anchors": [
+        "flowledger/meter/scopes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/scopes.py"
+        ],
+        "functions": [
+          "select"
+        ]
+      }
+    },
+    {
+      "id": "3-peer",
+      "task_type": "质量保障",
+      "capability_family": "双向端点下钻",
+      "subject": "端点对",
+      "state": "请求归一化",
+      "invariant": "地址顺序和合法 IPv6 表达不应改变查询身份",
+      "observable": "可独立核对的两个方向共享工作纸键",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "peers"
+      ],
+      "source_anchors": [
+        "flowledger/meter/query.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/query.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "3-estimate",
+      "task_type": "质量保障",
+      "capability_family": "计量工作纸",
+      "subject": "估计覆盖",
+      "state": "分组复算",
+      "invariant": "未知行仍计实测但阻止完整估值",
+      "observable": "可独立核对的已知小计与完整估值分别显示",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "window"
+      ],
+      "source_anchors": [
+        "flowledger/meter/totals.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/totals.py"
+        ],
+        "functions": [
+          "report"
+        ]
+      }
+    },
+    {
+      "id": "3-detail",
+      "task_type": "质量保障",
+      "capability_family": "可追溯明细",
+      "subject": "行级明细",
+      "state": "下载",
+      "invariant": "零值与未知保持可区分且源位置完整",
+      "observable": "可独立核对的可核对源字节和采样消息的单行",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "csv"
+      ],
+      "source_anchors": [
+        "flowledger/meter/csvfile.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/csvfile.py"
+        ],
+        "functions": [
+          "serialize"
+        ]
+      }
+    },
+    {
+      "id": "3-freeze",
+      "task_type": "质量保障",
+      "capability_family": "工作纸封存",
+      "subject": "交接计算口径",
+      "state": "封存",
+      "invariant": "录制、规范查键、口径和结果摘要共同限定交接",
+      "observable": "可独立核对的同一工作纸的固定交接身份",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "seal"
+      ],
+      "source_anchors": [
+        "flowledger/custody/handoff.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/handoff.py"
+        ],
+        "functions": [
+          "seal"
+        ]
+      }
+    },
+    {
+      "id": "3-verify",
+      "task_type": "质量保障",
+      "capability_family": "独立接收",
+      "subject": "接收件",
+      "state": "独立复算",
+      "invariant": "单独修改外层摘要不能取得复算认可",
+      "observable": "可独立核对的内容与计算结果一致性的接收判定",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "receive"
+      ],
+      "source_anchors": [
+        "flowledger/custody/handoff.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/handoff.py"
+        ],
+        "functions": [
+          "verify"
+        ]
+      }
+    },
+    {
+      "id": "3-commit",
+      "task_type": "质量保障",
+      "capability_family": "独立接收",
+      "subject": "证据库",
+      "state": "持久接收",
+      "invariant": "源录制写入和交接索引以同一事务提交",
+      "observable": "可独立核对的重启后可查的父子关系",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "receive"
+      ],
+      "source_anchors": [
+        "flowledger/custody/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/catalog.py"
+        ],
+        "functions": [
+          "put_receipt"
+        ]
+      }
+    },
+    {
+      "id": "4-normal",
+      "task_type": "部署运维",
+      "capability_family": "录制接收",
+      "subject": "录制",
+      "state": "结构受理",
+      "invariant": "会话名、字节大小和消息顺序确定输入范围",
+      "observable": "切换前后可比的录制摘要与消息数",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "intake"
+      ],
+      "source_anchors": [
+        "flowledger/replay/capture.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/capture.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "4-framing",
+      "task_type": "部署运维",
+      "capability_family": "消息线级证据",
+      "subject": "消息集合",
+      "state": "逐条切片",
+      "invariant": "集合偏移落在本消息所声明长度内",
+      "observable": "切换前后可比的消息边界和字段截断证据",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/wire/packets.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/wire/packets.py"
+        ],
+        "functions": [
+          "unpack"
+        ]
+      }
+    },
+    {
+      "id": "4-define",
+      "task_type": "部署运维",
+      "capability_family": "作用域与模板",
+      "subject": "模板代次",
+      "state": "有效定义",
+      "invariant": "同代刷新与撤回后重用的编号相同但生命周期不同",
+      "observable": "切换前后可比的定义来源、代次与受影响编号",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "templates"
+      ],
+      "source_anchors": [
+        "flowledger/replay/registry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/registry.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "4-scope",
+      "task_type": "部署运维",
+      "capability_family": "作用域与模板",
+      "subject": "会话观测域",
+      "state": "并存状态",
+      "invariant": "同一编号在另一会话或域不能继承",
+      "observable": "切换前后可比的同号的独立活动定义",
+      "primary_mechanism": "state_machine",
+      "workflow_ids": [
+        "templates"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sessions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sessions.py"
+        ],
+        "functions": [
+          "get"
+        ]
+      }
+    },
+    {
+      "id": "4-shape",
+      "task_type": "部署运维",
+      "capability_family": "消息线级证据",
+      "subject": "字段值",
+      "state": "动态记录边界",
+      "invariant": "格式给出最短记录而扩展长度改变实际消费",
+      "observable": "切换前后可比的记录偏移、零填充与原始字段",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/wire/records.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/wire/records.py"
+        ],
+        "functions": [
+          "data_records"
+        ]
+      }
+    },
+    {
+      "id": "4-continuity",
+      "task_type": "部署运维",
+      "capability_family": "导出序号",
+      "subject": "导出序号",
+      "state": "锚定后",
+      "invariant": "分离模环前跳、回绕与不可确定方向",
+      "observable": "切换前后可比的缺口或顺序不确定证据",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "continuity"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sequence.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sequence.py"
+        ],
+        "functions": [
+          "classify"
+        ]
+      }
+    },
+    {
+      "id": "4-staging",
+      "task_type": "部署运维",
+      "capability_family": "逐记录的采样出处",
+      "subject": "单消息处理",
+      "state": "尝试提交",
+      "invariant": "拒绝前的局部采样和模板变化都不可对后续流生效",
+      "observable": "切换前后可比的回放的原状态与拒绝详情",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "sampling"
+      ],
+      "source_anchors": [
+        "flowledger/replay/engine.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/engine.py"
+        ],
+        "functions": [
+          "replay"
+        ]
+      }
+    },
+    {
+      "id": "4-sampling",
+      "task_type": "部署运维",
+      "capability_family": "逐记录的采样出处",
+      "subject": "入口采样规则",
+      "state": "声明／清除",
+      "invariant": "规则应来自恰好匹配的作用域和值",
+      "observable": "切换前后可比的清除状态、来源位置和倍率",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "sampling"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sampling.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sampling.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "4-projection",
+      "task_type": "部署运维",
+      "capability_family": "消息线级证据",
+      "subject": "投影流",
+      "state": "记录可解",
+      "invariant": "投影需要完整地址族和必需计量属性，不能改变记录计数",
+      "observable": "切换前后可比的字段行和计量流两个结果",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/flows/projection.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/flows/projection.py"
+        ],
+        "functions": [
+          "project"
+        ]
+      }
+    },
+    {
+      "id": "4-window",
+      "task_type": "部署运维",
+      "capability_family": "计量工作纸",
+      "subject": "时间窗口",
+      "state": "执行数据查询",
+      "invariant": "流起点必须在左闭右开界内",
+      "observable": "切换前后可比的边界筛选的整条流",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "window"
+      ],
+      "source_anchors": [
+        "flowledger/meter/scopes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/scopes.py"
+        ],
+        "functions": [
+          "select"
+        ]
+      }
+    },
+    {
+      "id": "4-peer",
+      "task_type": "部署运维",
+      "capability_family": "双向端点下钻",
+      "subject": "端点对",
+      "state": "请求归一化",
+      "invariant": "地址顺序和合法 IPv6 表达不应改变查询身份",
+      "observable": "切换前后可比的两个方向共享工作纸键",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "peers"
+      ],
+      "source_anchors": [
+        "flowledger/meter/query.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/query.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "4-estimate",
+      "task_type": "部署运维",
+      "capability_family": "计量工作纸",
+      "subject": "估计覆盖",
+      "state": "分组复算",
+      "invariant": "未知行仍计实测但阻止完整估值",
+      "observable": "切换前后可比的已知小计与完整估值分别显示",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "window"
+      ],
+      "source_anchors": [
+        "flowledger/meter/totals.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/totals.py"
+        ],
+        "functions": [
+          "report"
+        ]
+      }
+    },
+    {
+      "id": "4-detail",
+      "task_type": "部署运维",
+      "capability_family": "可追溯明细",
+      "subject": "行级明细",
+      "state": "下载",
+      "invariant": "零值与未知保持可区分且源位置完整",
+      "observable": "切换前后可比的可核对源字节和采样消息的单行",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "csv"
+      ],
+      "source_anchors": [
+        "flowledger/meter/csvfile.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/csvfile.py"
+        ],
+        "functions": [
+          "serialize"
+        ]
+      }
+    },
+    {
+      "id": "4-freeze",
+      "task_type": "部署运维",
+      "capability_family": "工作纸封存",
+      "subject": "交接计算口径",
+      "state": "封存",
+      "invariant": "录制、规范查键、口径和结果摘要共同限定交接",
+      "observable": "切换前后可比的同一工作纸的固定交接身份",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "seal"
+      ],
+      "source_anchors": [
+        "flowledger/custody/handoff.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/handoff.py"
+        ],
+        "functions": [
+          "seal"
+        ]
+      }
+    },
+    {
+      "id": "4-verify",
+      "task_type": "部署运维",
+      "capability_family": "独立接收",
+      "subject": "接收件",
+      "state": "独立复算",
+      "invariant": "单独修改外层摘要不能取得复算认可",
+      "observable": "切换前后可比的内容与计算结果一致性的接收判定",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "receive"
+      ],
+      "source_anchors": [
+        "flowledger/custody/handoff.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/handoff.py"
+        ],
+        "functions": [
+          "verify"
+        ]
+      }
+    },
+    {
+      "id": "4-commit",
+      "task_type": "部署运维",
+      "capability_family": "独立接收",
+      "subject": "证据库",
+      "state": "持久接收",
+      "invariant": "源录制写入和交接索引以同一事务提交",
+      "observable": "切换前后可比的重启后可查的父子关系",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "receive"
+      ],
+      "source_anchors": [
+        "flowledger/custody/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/catalog.py"
+        ],
+        "functions": [
+          "put_receipt"
+        ]
+      }
+    },
+    {
+      "id": "5-normal",
+      "task_type": "泛Agent需求",
+      "capability_family": "录制接收",
+      "subject": "录制",
+      "state": "结构受理",
+      "invariant": "会话名、字节大小和消息顺序确定输入范围",
+      "observable": "可用于交接交叉核对的录制摘要与消息数",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "intake"
+      ],
+      "source_anchors": [
+        "flowledger/replay/capture.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/capture.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "5-framing",
+      "task_type": "泛Agent需求",
+      "capability_family": "消息线级证据",
+      "subject": "消息集合",
+      "state": "逐条切片",
+      "invariant": "集合偏移落在本消息所声明长度内",
+      "observable": "可用于交接交叉核对的消息边界和字段截断证据",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/wire/packets.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/wire/packets.py"
+        ],
+        "functions": [
+          "unpack"
+        ]
+      }
+    },
+    {
+      "id": "5-define",
+      "task_type": "泛Agent需求",
+      "capability_family": "作用域与模板",
+      "subject": "模板代次",
+      "state": "有效定义",
+      "invariant": "同代刷新与撤回后重用的编号相同但生命周期不同",
+      "observable": "可用于交接交叉核对的定义来源、代次与受影响编号",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "templates"
+      ],
+      "source_anchors": [
+        "flowledger/replay/registry.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/registry.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "5-scope",
+      "task_type": "泛Agent需求",
+      "capability_family": "作用域与模板",
+      "subject": "会话观测域",
+      "state": "并存状态",
+      "invariant": "同一编号在另一会话或域不能继承",
+      "observable": "可用于交接交叉核对的同号的独立活动定义",
+      "primary_mechanism": "state_machine",
+      "workflow_ids": [
+        "templates"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sessions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sessions.py"
+        ],
+        "functions": [
+          "get"
+        ]
+      }
+    },
+    {
+      "id": "5-shape",
+      "task_type": "泛Agent需求",
+      "capability_family": "消息线级证据",
+      "subject": "字段值",
+      "state": "动态记录边界",
+      "invariant": "格式给出最短记录而扩展长度改变实际消费",
+      "observable": "可用于交接交叉核对的记录偏移、零填充与原始字段",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/wire/records.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/wire/records.py"
+        ],
+        "functions": [
+          "data_records"
+        ]
+      }
+    },
+    {
+      "id": "5-continuity",
+      "task_type": "泛Agent需求",
+      "capability_family": "导出序号",
+      "subject": "导出序号",
+      "state": "锚定后",
+      "invariant": "分离模环前跳、回绕与不可确定方向",
+      "observable": "可用于交接交叉核对的缺口或顺序不确定证据",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "continuity"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sequence.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sequence.py"
+        ],
+        "functions": [
+          "classify"
+        ]
+      }
+    },
+    {
+      "id": "5-staging",
+      "task_type": "泛Agent需求",
+      "capability_family": "逐记录的采样出处",
+      "subject": "单消息处理",
+      "state": "尝试提交",
+      "invariant": "拒绝前的局部采样和模板变化都不可对后续流生效",
+      "observable": "可用于交接交叉核对的回放的原状态与拒绝详情",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "sampling"
+      ],
+      "source_anchors": [
+        "flowledger/replay/engine.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/engine.py"
+        ],
+        "functions": [
+          "replay"
+        ]
+      }
+    },
+    {
+      "id": "5-sampling",
+      "task_type": "泛Agent需求",
+      "capability_family": "逐记录的采样出处",
+      "subject": "入口采样规则",
+      "state": "声明／清除",
+      "invariant": "规则应来自恰好匹配的作用域和值",
+      "observable": "可用于交接交叉核对的清除状态、来源位置和倍率",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "sampling"
+      ],
+      "source_anchors": [
+        "flowledger/replay/sampling.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/replay/sampling.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "5-projection",
+      "task_type": "泛Agent需求",
+      "capability_family": "消息线级证据",
+      "subject": "投影流",
+      "state": "记录可解",
+      "invariant": "投影需要完整地址族和必需计量属性，不能改变记录计数",
+      "observable": "可用于交接交叉核对的字段行和计量流两个结果",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "message"
+      ],
+      "source_anchors": [
+        "flowledger/flows/projection.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/flows/projection.py"
+        ],
+        "functions": [
+          "project"
+        ]
+      }
+    },
+    {
+      "id": "5-window",
+      "task_type": "泛Agent需求",
+      "capability_family": "计量工作纸",
+      "subject": "时间窗口",
+      "state": "执行数据查询",
+      "invariant": "流起点必须在左闭右开界内",
+      "observable": "可用于交接交叉核对的边界筛选的整条流",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "window"
+      ],
+      "source_anchors": [
+        "flowledger/meter/scopes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/scopes.py"
+        ],
+        "functions": [
+          "select"
+        ]
+      }
+    },
+    {
+      "id": "5-peer",
+      "task_type": "泛Agent需求",
+      "capability_family": "双向端点下钻",
+      "subject": "端点对",
+      "state": "请求归一化",
+      "invariant": "地址顺序和合法 IPv6 表达不应改变查询身份",
+      "observable": "可用于交接交叉核对的两个方向共享工作纸键",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "peers"
+      ],
+      "source_anchors": [
+        "flowledger/meter/query.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/query.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "5-estimate",
+      "task_type": "泛Agent需求",
+      "capability_family": "计量工作纸",
+      "subject": "估计覆盖",
+      "state": "分组复算",
+      "invariant": "未知行仍计实测但阻止完整估值",
+      "observable": "可用于交接交叉核对的已知小计与完整估值分别显示",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "window"
+      ],
+      "source_anchors": [
+        "flowledger/meter/totals.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/totals.py"
+        ],
+        "functions": [
+          "report"
+        ]
+      }
+    },
+    {
+      "id": "5-detail",
+      "task_type": "泛Agent需求",
+      "capability_family": "可追溯明细",
+      "subject": "行级明细",
+      "state": "下载",
+      "invariant": "零值与未知保持可区分且源位置完整",
+      "observable": "可用于交接交叉核对的可核对源字节和采样消息的单行",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "csv"
+      ],
+      "source_anchors": [
+        "flowledger/meter/csvfile.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/meter/csvfile.py"
+        ],
+        "functions": [
+          "serialize"
+        ]
+      }
+    },
+    {
+      "id": "5-freeze",
+      "task_type": "泛Agent需求",
+      "capability_family": "工作纸封存",
+      "subject": "交接计算口径",
+      "state": "封存",
+      "invariant": "录制、规范查键、口径和结果摘要共同限定交接",
+      "observable": "可用于交接交叉核对的同一工作纸的固定交接身份",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "seal"
+      ],
+      "source_anchors": [
+        "flowledger/custody/handoff.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/handoff.py"
+        ],
+        "functions": [
+          "seal"
+        ]
+      }
+    },
+    {
+      "id": "5-verify",
+      "task_type": "泛Agent需求",
+      "capability_family": "独立接收",
+      "subject": "接收件",
+      "state": "独立复算",
+      "invariant": "单独修改外层摘要不能取得复算认可",
+      "observable": "可用于交接交叉核对的内容与计算结果一致性的接收判定",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "receive"
+      ],
+      "source_anchors": [
+        "flowledger/custody/handoff.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/handoff.py"
+        ],
+        "functions": [
+          "verify"
+        ]
+      }
+    },
+    {
+      "id": "5-commit",
+      "task_type": "泛Agent需求",
+      "capability_family": "独立接收",
+      "subject": "证据库",
+      "state": "持久接收",
+      "invariant": "源录制写入和交接索引以同一事务提交",
+      "observable": "可用于交接交叉核对的重启后可查的父子关系",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "receive"
+      ],
+      "source_anchors": [
+        "flowledger/custody/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "flowledger/custody/catalog.py"
+        ],
+        "functions": [
+          "put_receipt"
+        ]
+      }
+    }
+  ]
+}

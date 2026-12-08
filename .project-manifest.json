@@ -1,0 +1,265 @@
+{
+  "name": "Flowledger",
+  "project_shape": "fullstack",
+  "modules": [
+    {
+      "id": "wire",
+      "path": "flowledger/wire",
+      "responsibility": "切片与字段长度、模板控制和数据记录迭代",
+      "consumers": "会话回放、流投影和线级证据"
+    },
+    {
+      "id": "replay",
+      "path": "flowledger/replay",
+      "responsibility": "采集规范化、会话状态、模板代次、序号与采样状态",
+      "consumers": "证据库写入、消息证据、工作纸及交接复算"
+    },
+    {
+      "id": "flows",
+      "path": "flowledger/flows",
+      "responsibility": "信息元素解释、计量流和原始字段证据",
+      "consumers": "采样选项、工作纸、消息证据页"
+    },
+    {
+      "id": "meter",
+      "path": "flowledger/meter",
+      "responsibility": "窗口、端点、分组、采样估值与明细序列化",
+      "consumers": "工作纸、CSV 与交接结果"
+    },
+    {
+      "id": "custody",
+      "path": "flowledger/custody",
+      "responsibility": "录制和交接键、存储事务、重新解码及验收",
+      "consumers": "HTTP 操作、工作纸和跨工位交接"
+    },
+    {
+      "id": "presentation",
+      "path": "assets",
+      "responsibility": "浏览器布局、证据导轨、采集与工作纸表单",
+      "consumers": "界面将范围和独立复算操作传给 HTTP"
+    },
+    {
+      "id": "views",
+      "path": "flowledger/web",
+      "responsibility": "消息展开、录制接收、计量显示和路由",
+      "consumers": "操作页面、HTTP 调用方和下载器"
+    },
+    {
+      "id": "station",
+      "path": "flowledger/__main__.py",
+      "responsibility": "回环监听、工位证据库路径、进程启动",
+      "consumers": "本机浏览器与新的接收工位"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "intake",
+      "name": "录制接收",
+      "entry": "/sample、/intake、POST /api/captures",
+      "module_ids": [
+        "views",
+        "replay",
+        "wire",
+        "custody"
+      ],
+      "steps": [
+        "校验结构并解码，再规范化保存和编目",
+        "向操作页面或接口返回结构证据"
+      ],
+      "success": "示例持久化且重复导入仍为一份",
+      "failure": "格式 2 拒绝，无新库记录",
+      "verification": "python3 -m examples.verify_http intake"
+    },
+    {
+      "id": "templates",
+      "name": "作用域与模板",
+      "entry": "GET /api/captures/{key}",
+      "module_ids": [
+        "views",
+        "custody",
+        "replay",
+        "wire"
+      ],
+      "steps": [
+        "逐集合解码控制项并替换作用域内的定义状态",
+        "向操作页面或接口返回结构证据"
+      ],
+      "success": "消息 8 激活代次 2，消息 7 没有继承其他会话缓存",
+      "failure": "异构替换整条拒绝，已生效模板不变",
+      "verification": "python3 -m examples.verify_http templates"
+    },
+    {
+      "id": "continuity",
+      "name": "导出序号",
+      "entry": "GET /api/captures/{key}",
+      "module_ids": [
+        "views",
+        "custody",
+        "replay",
+        "wire"
+      ],
+      "steps": [
+        "按已解码记录数预测期望值并分类模环差",
+        "向操作页面或接口返回结构证据"
+      ],
+      "success": "消息 4 回绕连续，消息 5 正向差 2",
+      "failure": "未知计数后重建，较旧序号只标顺序不确定",
+      "verification": "python3 -m examples.verify_http continuity"
+    },
+    {
+      "id": "message",
+      "name": "消息线级证据",
+      "entry": "GET /captures/{key}?message=10",
+      "module_ids": [
+        "presentation",
+        "views",
+        "custody",
+        "replay",
+        "wire",
+        "flows"
+      ],
+      "steps": [
+        "用活跃定义解释字节并投影计量流，保留原始值与位置",
+        "向操作页面或接口返回结构证据"
+      ],
+      "success": "消息 10 能查到 255 字节企业字段，消息 13 找得到未投影记录",
+      "failure": "越界消息号拒绝，无法投影的合法记录仍有证据",
+      "verification": "python3 -m examples.verify_http message"
+    },
+    {
+      "id": "sampling",
+      "name": "逐记录的采样出处",
+      "entry": "GET /api/captures/{key}",
+      "module_ids": [
+        "views",
+        "custody",
+        "replay",
+        "wire",
+        "flows"
+      ],
+      "steps": [
+        "用选项记录更新入口规则，流投影保存当时出处",
+        "向操作页面或接口返回结构证据"
+      ],
+      "success": "消息 10 采用消息 5 的倍率 20",
+      "failure": "消息 9 更新 99 仍整体否决，新会话和清除后未知",
+      "verification": "python3 -m examples.verify_http sampling"
+    },
+    {
+      "id": "window",
+      "name": "计量工作纸",
+      "entry": "GET /captures/{key}/worksheet",
+      "module_ids": [
+        "presentation",
+        "views",
+        "custody",
+        "replay",
+        "wire",
+        "flows",
+        "meter"
+      ],
+      "steps": [
+        "以起点选窗口并汇总实测和已知估值",
+        "向操作页面或接口返回结构证据"
+      ],
+      "success": "全窗口 10 行 758 字节、5 行可估、已知估值小计 6820",
+      "failure": "区间非法拒绝，混合覆盖不能给完整估值",
+      "verification": "python3 -m examples.verify_http window"
+    },
+    {
+      "id": "peers",
+      "name": "双向端点下钻",
+      "entry": "GET /api/captures/{key}/worksheet?peer_a=…&peer_b=…",
+      "module_ids": [
+        "views",
+        "custody",
+        "replay",
+        "flows",
+        "meter"
+      ],
+      "steps": [
+        "规范化 IP，对无向端点及额外作用域求交集",
+        "向操作页面或接口返回结构证据"
+      ],
+      "success": "调换端点保持同一查询和双向九行",
+      "failure": "缺一个端点拒绝；有两个合法地址但无行时显示为空",
+      "verification": "python3 -m examples.verify_http peers"
+    },
+    {
+      "id": "csv",
+      "name": "可追溯明细",
+      "entry": "GET /captures/{key}/detail.csv",
+      "module_ids": [
+        "views",
+        "custody",
+        "replay",
+        "flows",
+        "meter"
+      ],
+      "steps": [
+        "按真实工作纸选择写出行级计量和位置",
+        "向操作页面或接口返回结构证据"
+      ],
+      "success": "CSV 实测 758 字节，消息 10 同时带代次 2 与采样消息 5",
+      "failure": "未知倍率及估值为空，实测照常交付",
+      "verification": "python3 -m examples.verify_http csv"
+    },
+    {
+      "id": "seal",
+      "name": "工作纸封存",
+      "entry": "POST /api/captures/{key}/handoff",
+      "module_ids": [
+        "views",
+        "custody",
+        "replay",
+        "wire",
+        "flows",
+        "meter"
+      ],
+      "steps": [
+        "复算归一范围，用原录制、约定口径和结果生成摘要",
+        "向操作页面或接口返回结构证据"
+      ],
+      "success": "交换双向查询的输入顺序得到同件",
+      "failure": "非法窗口不生成交接件",
+      "verification": "python3 -m examples.verify_http seal"
+    },
+    {
+      "id": "receive",
+      "name": "独立接收",
+      "entry": "POST /api/handoffs",
+      "module_ids": [
+        "views",
+        "custody",
+        "replay",
+        "wire",
+        "flows",
+        "meter",
+        "station"
+      ],
+      "steps": [
+        "验证完整复算值，事务写入原录制与交接件后重启",
+        "向操作页面或接口返回结构证据"
+      ],
+      "success": "接收件和录制重启可查",
+      "failure": "改结果并重算外层摘要也拒绝，库无半份记录",
+      "verification": "python3 -m examples.verify_http receive"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "state_machine",
+      "resource_lifecycle",
+      "error_propagation",
+      "versioning_audit",
+      "recovery_rollback",
+      "batch_transaction",
+      "export_freeze",
+      "time_semantics",
+      "capacity",
+      "idempotency",
+      "policy_rules",
+      "lineage"
+    ]
+  }
+}
